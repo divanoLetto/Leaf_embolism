@@ -1,6 +1,6 @@
 # Leaf embolism segmentation
 
-## Authors: Lorenzo Mandelli, Kate M. Johnson, Maurizio Mencuccini, Stefano Berretti
+## Authors: Lorenzo Mandelli, Kate M. Johnson, Stefano Berretti, Maurizio Mencuccini
 #### CREAF, Università degli Studi di Firenze
 
 ![Architecture](images/architecture_1.png)
