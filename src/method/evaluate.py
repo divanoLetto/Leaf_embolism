@@ -111,32 +111,44 @@ def _save_fp50_x_wp(pred_cum, gt_cum, seq_name, out_path):
     gt_fp50   = _fp50_frame(gt_cum)
     ex_idx, ex_imgno = _excel_fp50_frame(seq_name)
 
-    fig, ax = plt.subplots(figsize=(10, 4))
-    ax.plot(x_wp, y_pred, label="Predicted",     lw=1.5)
-    ax.plot(x_wp, y_gt,   label="GT (mask)",     lw=1.5, ls="--")
+    fig, ax = plt.subplots(figsize=(12, 5.5))
+    ax.plot(x_wp, y_pred, label="Predicted",     lw=2.2)
+    ax.plot(x_wp, y_gt,   label="GT (mask)",     lw=2.2, ls="--")
 
-    def _annot(frame_idx, color, ls, label_prefix):
-        if frame_idx is None or frame_idx < 0:
-            return
-        wp = img_to_wp.get(frame_idx + 1)
+    pred_wp = img_to_wp.get(pred_fp50 + 1) if pred_fp50 is not None and pred_fp50 >= 0 else None
+    gt_wp   = img_to_wp.get(gt_fp50 + 1)   if gt_fp50   is not None and gt_fp50   >= 0 else None
+
+    # When the pred/GT P50 lines fall on (almost) the same wp a single line hides
+    # the other; draw both at their true wp with complementary phase-shifted dash
+    # patterns so the two colours interleave on the same vertical line. wp values
+    # are reported in the legend, so no rotated on-plot text is drawn.
+    x_range = (max(x_wp) - min(x_wp)) if x_wp else 1.0
+    coincide = (pred_wp is not None and gt_wp is not None
+                and abs(pred_wp - gt_wp) < 0.02 * x_range)
+    if coincide:
+        pred_ls, gt_ls = (0, (4, 4)), (4, (4, 4))
+    else:
+        pred_ls, gt_ls = (0, (1, 1)), (0, (6, 3, 1, 3))
+
+    def _annot(wp, color, ls, label_prefix, frame_idx):
         if wp is None:
             return
-        ax.axvline(wp, color=color, ls=ls, lw=1.5,
+        ax.axvline(wp, color=color, ls=ls, lw=2.4,
                    label=f"{label_prefix} (wp={wp:.2f} MPa, frame {frame_idx+1})")
-        ax.text(wp, 102, f"{wp:.2f} MPa", color=color, rotation=90,
-                ha="right", va="top", fontsize=8)
 
-    _annot(pred_fp50, "C0", ":",  "fp50 pred")
-    _annot(gt_fp50,   "C1", ":",  "fp50 GT mask")
+    _annot(pred_wp, "C0", pred_ls, "P50 pred",      pred_fp50)
+    _annot(gt_wp,   "C1", gt_ls,   "P50 GT mask",   gt_fp50)
     if ex_idx is not None:
-        _annot(ex_idx, "C2", "-.", "fp50 GT Excel")
+        ex_wp = img_to_wp.get(ex_idx + 1)
+        _annot(ex_wp, "C2", (0, (6, 2, 1, 2, 1, 2)), "P50 GT Excel", ex_idx)
 
     ax.invert_xaxis()  # wp becomes more negative over time → time flows left-to-right
-    ax.set_xlabel("Water potential, wp corrected (MPa)")
-    ax.set_ylabel("% of embolism")
-    ax.set_title(f"FP50 vs water potential — {seq_name}")
+    ax.set_xlabel("Water potential, wp corrected (MPa)", fontsize=19)
+    ax.set_ylabel("% of embolism", fontsize=19)
+    ax.set_title(f"FP50 vs water potential — {seq_name}", fontsize=20)
     ax.set_ylim(0, 105)
-    ax.legend(loc="upper left", fontsize=8)
+    ax.tick_params(axis="both", labelsize=16)
+    ax.legend(loc="upper left", fontsize=15)
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
     fig.savefig(out_path, dpi=120)
@@ -304,26 +316,21 @@ def _draw_label_row(width: int, labels: list, height: int = 36) -> np.ndarray:
     return row[:, :width]
 
 
-def make_vis(rgb_t, rgb_t1, heatmap, pred, gt, frame_idx: int = None,
+def make_vis(rgb_t, rgb_t1, pred, gt, pred_cum, frame_idx: int = None,
              is_event: bool = False, is_pred_event: bool = False):
     H, W = rgb_t.shape[:2]
     c1 = rgb_t.copy()
     c2 = rgb_t1.copy()
-    mn, mx = heatmap.min(), heatmap.max()
-    c3 = _viridis((heatmap - mn) / (mx - mn + 1e-8))
-    c4 = np.stack([pred * 255] * 3, axis=-1).astype(np.uint8)
-    c5 = np.stack([gt   * 255] * 3, axis=-1).astype(np.uint8)
-    c6 = rgb_t1.copy()
-    c6[np.logical_and(pred == 1, gt == 1)] = [  0, 200,   0]
-    c6[np.logical_and(pred == 1, gt == 0)] = [220,   0,   0]
-    c6[np.logical_and(pred == 0, gt == 1)] = [  0,   0, 220]
+    c3 = np.stack([gt       * 255] * 3, axis=-1).astype(np.uint8)
+    c4 = np.stack([pred     * 255] * 3, axis=-1).astype(np.uint8)
+    c5 = np.stack([pred_cum * 255] * 3, axis=-1).astype(np.uint8)
 
-    grid = np.concatenate([c1, c2, c3, c4, c5, c6], axis=1)
+    grid = np.concatenate([c1, c2, c3, c4, c5], axis=1)
     total_w = grid.shape[1]
 
     labels = [
-        "Frame t (input)", "Frame t+1 (input)", "Error heatmap",
-        "Pred mask (white=embolism)", "GT mask (white=embolism)", "Overlay: G=TP R=FP B=FN",
+        "Frame t (input)", "Frame t+1 (input)", "GT mask (white=embolism)",
+        "Pred mask (white=embolism)", "Cumulative pred embolism",
     ]
     label_row = _draw_label_row(total_w, labels, height=36)
     tags = []
@@ -528,9 +535,6 @@ def evaluate_sequence(seq_name: str, vis_every: int = 10, log=None) -> dict:
             rgb_t1 = _load_rgb(frames[i+1], config.IMG_HEIGHT, config.IMG_WIDTH)
             if rgb_t  is None: rgb_t  = np.zeros((config.IMG_HEIGHT, config.IMG_WIDTH, 3), np.uint8)
             if rgb_t1 is None: rgb_t1 = np.zeros((config.IMG_HEIGHT, config.IMG_WIDTH, 3), np.uint8)
-            stem  = os.path.splitext(pred_files[i])[0]
-            hpath = os.path.join(hmap_dir, f"{stem}.npy")
-            hmap  = np.load(hpath) if os.path.exists(hpath) else np.zeros_like(pred, dtype=np.float32)
             if is_event and is_pred_event:
                 tag = "_GTEVENT_PREDEVENT"
             elif is_event:
@@ -539,7 +543,7 @@ def evaluate_sequence(seq_name: str, vis_every: int = 10, log=None) -> dict:
                 tag = "_PREDEVENT"
             else:
                 tag = ""
-            vis = make_vis(rgb_t, rgb_t1, hmap, pred, gt,
+            vis = make_vis(rgb_t, rgb_t1, pred, gt, pred_union,
                            frame_idx=i, is_event=is_event, is_pred_event=is_pred_event)
             Image.fromarray(vis).save(os.path.join(vis_dir, f"frame_{i:04d}{tag}.png"))
 
