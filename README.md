@@ -5,7 +5,9 @@
 
 ![Architecture](images/architecture_1.png)
 
-![](https://img.shields.io/github/contributors/divanoLetto/Leaf_embolsim?color=light%20green) ![](https://img.shields.io/github/repo-size/divanoLetto/Leaf_embolsim?cacheSeconds=60)
+![](https://img.shields.io/github/contributors/divanoLetto/Leaf_embolism?color=light%20green) ![](https://img.shields.io/github/repo-size/divanoLetto/Leaf_embolism?cacheSeconds=60)
+
+🌐 **[Project page](https://divanoletto.github.io/Leaf_embolism/)** &nbsp;·&nbsp; 🤗 **[Dataset sample](https://huggingface.co/datasets/LorenzoMande/Leaf_embolism)**
 
 Embolism — the formation of air bubbles in a plant's water-transport system — is a
 mechanistic driver of plant death. The Optical Vulnerability Technique (OVT) is an
