@@ -17,7 +17,7 @@ information; its major cost lies in the post-processing of thousands of images. 
 design, train, test, and publicly release a neural-network model that automates the
 post-processing of OVT images. Using a dataset of 65 leaves from *Senecio pterophorus*
 plants dried to 100% embolism, we compare our model's predictions with results obtained
-via traditional post-processing by an expert. The model resolved P50 to within 0.04 MPa
+via traditional post-processing by an expert. The model resolved P50 to within 0.027 MPa
 of the expert-processed data, demonstrating its promise for increasing the efficiency
 and throughput of P50 calculation, although it did not perfectly replicate the pixels
 constituting the embolism events (mean event-frame IoU of 0.38). **We do not propose

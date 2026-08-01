@@ -37,9 +37,9 @@ EVAL_DIR       = os.path.join(MODULE_DIR, "evaluation")
 # Training
 # ---------------------------------------------------------------------------
 PATCH_SIZE  = 256
-BATCH_SIZE  = 16
+BATCH_SIZE  = 64
 EPOCHS      = 150       # upper bound; early stopping will terminate earlier
-LR          = 1e-4
+LR          = 4e-4
 WEIGHT_DECAY = 1e-4     # L2 regularisation on Adam
 
 IMG_HEIGHT  = 512
